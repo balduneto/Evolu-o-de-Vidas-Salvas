@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apresentação Interativa - Doe Sangue, Doe Vida</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Bibliotecas para exportação -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background: linear-gradient(135deg, #fdf2f8 0%, #fce7f3 100%);
+            overflow-x: hidden; 
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        /* Container do Slide (1280x720) */
+        .slide-container {
+            width: 1280px; 
+            height: 720px;
+            position: relative;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 20px 50px -10px rgba(219, 39, 119, 0.15);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border-radius: 24px;
+        }
+
+        .gradient-text {
+            background: linear-gradient(to right, #be185d, #db2777);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+        }
+        .heart-icon {
+            animation: heartbeat 1.5s infinite ease-in-out;
+            color: #db2777;
+        }
+
+        /* Estilos para Edição */
+        [contenteditable="true"] {
+            outline: none;
+            cursor: text;
+            transition: background 0.2s;
+            border-radius: 4px;
+            padding: 0 4px;
+        }
+        [contenteditable="true"]:hover {
+            background-color: rgba(255, 255, 255, 0.5);
+            box-shadow: 0 0 0 1px rgba(219, 39, 119, 0.2);
+        }
+        [contenteditable="true"]:focus {
+            background-color: white;
+            box-shadow: 0 0 0 2px rgba(219, 39, 119, 0.4);
+        }
+
+        /* Modal de Edição de Dados */
+        .editor-modal {
+            position: fixed;
+            top: 0; left: 0; w-full; h-full;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            backdrop-filter: blur(4px);
+        }
+        .editor-content {
+            background: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Container Principal (Slide) -->
+    <div id="capture-target" class="slide-container p-10 md:p-14 relative">
+        
+        <!-- Logomarca SESI - Posicionada no Canto Superior Direito -->
+        <img src="https://i.postimg.cc/5y6TzvGM/marca-SESI-2024-completa-colorida.png" 
+             class="absolute top-8 right-14 h-12 w-auto z-50 object-contain" 
+             alt="Logo SESI">
+
+        <!-- Elementos de Fundo -->
+        <div class="absolute -top-32 -right-32 w-96 h-96 bg-pink-200 rounded-full mix-blend-multiply filter blur-3xl opacity-40 pointer-events-none"></div>
+        <div class="absolute -bottom-32 -left-32 w-96 h-96 bg-purple-200 rounded-full mix-blend-multiply filter blur-3xl opacity-40 pointer-events-none"></div>
+
+        <!-- 1. Cabeçalho Executivo -->
+        <div class="relative z-10 flex flex-row justify-between items-end mb-4 border-b border-pink-100 pb-4 h-[120px]">
+            <div>
+                <div class="flex items-center gap-3 mb-2">
+                    <span contenteditable="true" class="bg-pink-100 text-pink-700 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">Relatório de Impacto</span>
+                    <span contenteditable="true" class="text-gray-400 text-xs font-medium">2001 — 2025</span>
+                </div>
+                <h1 contenteditable="true" class="text-5xl font-extrabold text-gray-800 tracking-tight leading-none">
+                    Evolução de Vidas Salvas
+                </h1>
+                <p contenteditable="true" class="text-gray-500 mt-2 text-lg">Análise histórica do programa "Doe Sangue, Doe Vida"</p>
+            </div>
+            
+            <!-- KPI Total -->
+            <div class="flex items-center gap-4 bg-white/60 px-6 py-3 rounded-2xl border border-pink-100 shadow-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-pink-500 heart-icon" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M11.645 20.91l-.007-.003-.022-.012a15.247 15.247 0 01-.383-.218 25.18 25.18 0 01-4.244-3.17C4.688 15.36 2.25 12.174 2.25 8.25 2.25 5.322 4.714 3 7.688 3A5.5 5.5 0 0112 5.052 5.5 5.5 0 0116.313 3c2.973 0 5.437 2.322 5.437 5.25 0 3.925-2.438 7.111-4.739 9.256a25.175 25.175 0 01-4.244 3.17 15.247 15.247 0 01-.383.219l-.022.012-.007.004-.003.001a.752.752 0 01-.704 0l-.003-.001z" />
+                </svg>
+                <div class="text-right">
+                    <div class="text-5xl font-extrabold gradient-text leading-none" id="totalLivesDisplay">0</div>
+                    <p contenteditable="true" class="text-xs font-bold text-gray-500 uppercase tracking-widest mt-1">Total Acumulado</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Área do Gráfico -->
+        <div class="relative w-full flex-grow group cursor-pointer" onclick="openEditor()" title="Clique para editar dados">
+            <div class="absolute top-2 right-2 bg-white/80 backdrop-blur px-3 py-1 rounded-full text-xs font-bold text-pink-600 opacity-0 group-hover:opacity-100 transition-opacity shadow border border-pink-100 flex items-center gap-1">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                Editar Gráfico
+            </div>
+            <canvas id="impactChart"></canvas>
+        </div>
+
+        <!-- 3. Rodapé (Timeline) - Tudo Editável -->
+        <div class="mt-4 grid grid-cols-4 gap-6 h-[100px]">
+            <!-- Fase 1 -->
+            <div class="p-3 rounded-xl bg-white/50 border-l-4 border-pink-300 shadow-sm flex flex-col justify-center">
+                <p contenteditable="true" class="text-[10px] font-bold text-gray-400 uppercase">Fase 1: Fundação</p>
+                <div class="flex justify-between items-end mt-1">
+                    <span contenteditable="true" class="text-xl font-bold text-gray-800">2001</span>
+                    <span contenteditable="true" class="text-xs font-semibold text-pink-600 bg-pink-50 px-2 py-1 rounded">200 Vidas</span>
+                </div>
+                <p contenteditable="true" class="text-[10px] text-gray-500 mt-1">Início modesto.</p>
+            </div>
+
+            <!-- Fase 2 -->
+            <div class="p-3 rounded-xl bg-white/50 border-l-4 border-pink-500 shadow-sm flex flex-col justify-center">
+                <p contenteditable="true" class="text-[10px] font-bold text-gray-400 uppercase">Fase 2: Expansão</p>
+                <div class="flex justify-between items-end mt-1">
+                    <span contenteditable="true" class="text-xl font-bold text-gray-800">2012</span>
+                    <span contenteditable="true" class="text-xs font-semibold text-pink-600 bg-pink-50 px-2 py-1 rounded">2.8k Vidas</span>
+                </div>
+                <p contenteditable="true" class="text-[10px] text-gray-500 mt-1">Crescimento acelerado.</p>
+            </div>
+
+            <!-- Fase 3 -->
+            <div class="p-3 rounded-xl bg-gradient-to-br from-white to-pink-50 border-l-4 border-pink-700 shadow-md transform -translate-y-2 flex flex-col justify-center">
+                <p contenteditable="true" class="text-[10px] font-bold text-pink-600 uppercase flex items-center gap-1">
+                    ★ Pico Histórico
+                </p>
+                <div class="flex justify-between items-end mt-1">
+                    <span contenteditable="true" class="text-2xl font-extrabold text-gray-900">2019</span>
+                    <span contenteditable="true" class="text-xs font-bold text-white bg-pink-600 px-2 py-1 rounded">3.9k Vidas</span>
+                </div>
+                <p contenteditable="true" class="text-[10px] text-gray-600 mt-1">Recorde absoluto.</p>
+            </div>
+
+            <!-- Fase 4 -->
+            <div class="p-3 rounded-xl bg-white/50 border-l-4 border-purple-400 shadow-sm flex flex-col justify-center">
+                <p contenteditable="true" class="text-[10px] font-bold text-gray-400 uppercase">Fase 4: Atual</p>
+                <div class="flex justify-between items-end mt-1">
+                    <span contenteditable="true" class="text-xl font-bold text-gray-800">2025</span>
+                    <span contenteditable="true" class="text-xs font-semibold text-purple-600 bg-purple-50 px-2 py-1 rounded">1.8k Vidas</span>
+                </div>
+                <p contenteditable="true" class="text-[10px] text-gray-500 mt-1">Recuperação e Futuro.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Interface de Controle (Botoes) -->
+    <div class="fixed bottom-6 right-6 flex gap-3 no-print z-50">
+        <button onclick="openEditor()" class="bg-white text-gray-700 px-5 py-3 rounded-full shadow-lg font-bold hover:bg-gray-50 transition border border-gray-200 flex items-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+            Editar Dados
+        </button>
+        <button id="btnExport" onclick="exportToPPTX()" class="bg-[#F4511E] text-white px-6 py-3 rounded-full shadow-2xl font-bold hover:bg-[#E64A19] transition-all transform hover:-translate-y-1 flex items-center gap-3 border border-orange-700 ring-2 ring-orange-200">
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 2v14h14V5H5zm2 2h10v8H7V7z"/></svg>
+            <span>Baixar Slide (.pptx)</span>
+        </button>
+        <p id="loadingMsg" class="hidden absolute -top-10 right-0 bg-gray-800 text-white text-xs px-3 py-1 rounded">Gerando...</p>
+    </div>
+
+    <!-- MODAL DE EDIÇÃO -->
+    <div id="editorModal" class="editor-modal">
+        <div class="editor-content">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-800">Editar Dados de Doação</h2>
+                <button onclick="closeEditor()" class="text-gray-500 hover:text-red-500">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            
+            <p class="text-sm text-gray-500 mb-4 bg-blue-50 p-3 rounded-lg border border-blue-100">
+                Altere a quantidade de bolsas doadas por ano. O gráfico e o cálculo de vidas salvas (x4) serão atualizados automaticamente.
+            </p>
+
+            <div class="grid grid-cols-2 gap-4 mb-6" id="inputsContainer">
+                <!-- Inputs gerados via JS -->
+            </div>
+
+            <div class="flex justify-end gap-3 pt-4 border-t border-gray-100">
+                <button onclick="closeEditor()" class="px-5 py-2 rounded-lg text-gray-600 hover:bg-gray-100 font-medium">Cancelar</button>
+                <button onclick="saveData()" class="px-5 py-2 rounded-lg bg-pink-600 text-white font-bold hover:bg-pink-700 shadow-md">Atualizar Gráfico</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DADOS INICIAIS ---
+        let donationsData = [
+            50, 50, 50, 50, 50,    // 2001-2005
+            85, 175, 300, 400, 512, // 2006-2010
+            585, 719, 328, 350, 300,// 2011-2015
+            277, 340, 417, 975, 445,// 2016-2020
+            265, 356, 272, 134, 457 // 2021-2025
+        ];
+        const startYear = 2001;
+        let chartInstance = null;
+
+        // --- INICIALIZAÇÃO ---
+        window.onload = function() {
+            renderChart();
+            updateTotalLives();
+        };
+
+        // --- LÓGICA DO GRÁFICO ---
+        function getChartData() {
+            const years = Array.from({length: donationsData.length}, (_, i) => startYear + i);
+            const livesSaved = donationsData.map(d => d * 4);
+            return { years, livesSaved };
+        }
+
+        function updateTotalLives() {
+            const { livesSaved } = getChartData();
+            const total = livesSaved.reduce((a, b) => a + b, 0);
+            document.getElementById('totalLivesDisplay').innerText = total.toLocaleString('pt-BR');
+        }
+
+        function renderChart() {
+            const ctx = document.getElementById('impactChart').getContext('2d');
+            const { years, livesSaved } = getChartData();
+            
+            const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+            gradient.addColorStop(0, 'rgba(219, 39, 119, 0.4)'); 
+            gradient.addColorStop(1, 'rgba(253, 242, 248, 0.05)');
+
+            // Plugin de labels customizados
+            const didacticLabelsPlugin = {
+                id: 'didacticLabels',
+                afterDatasetsDraw(chart) {
+                    const { ctx } = chart;
+                    ctx.save();
+                    chart.data.datasets.forEach((dataset, i) => {
+                        const meta = chart.getDatasetMeta(i);
+                        meta.data.forEach((element, index) => {
+                            // Mostra labels nos pontos principais: Início, Picos, Fins e Ano atual
+                            const isKeyPoint = index === 0 || index === 11 || index === 18 || index === 23 || index === 24;
+                            if (isKeyPoint) {
+                                const value = dataset.data[index];
+                                ctx.font = index === 18 ? 'bold 16px Inter' : 'bold 12px Inter';
+                                ctx.fillStyle = index === 18 ? '#be185d' : '#4b5563';
+                                ctx.textAlign = 'center';
+                                ctx.textBaseline = 'bottom';
+                                let text = value >= 1000 ? (value/1000).toFixed(1) + 'k' : value;
+                                ctx.fillText(text, element.x, element.y - 12);
+                            }
+                        });
+                    });
+                    ctx.restore();
+                }
+            };
+
+            if (chartInstance) chartInstance.destroy();
+
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: years,
+                    datasets: [{
+                        label: 'Vidas Salvas',
+                        data: livesSaved,
+                        borderColor: '#db2777', 
+                        backgroundColor: gradient,
+                        borderWidth: 4,
+                        pointBackgroundColor: '#fff',
+                        pointBorderColor: '#db2777',
+                        pointBorderWidth: 3,
+                        pointRadius: (ctx) => {
+                            const i = ctx.dataIndex;
+                            if (i === 0 || i === 11 || i === 18 || i === 23 || i === 24) return 8;
+                            return 3;
+                        },
+                        pointHoverRadius: 10,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { top: 30, right: 20, left: 20, bottom: 0 } },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                            titleColor: '#1f2937',
+                            bodyColor: '#db2777',
+                            titleFont: { size: 14, weight: 'bold' },
+                            bodyFont: { size: 16, weight: 'bold' },
+                            borderColor: '#fce7f3',
+                            borderWidth: 1,
+                            padding: 14,
+                            displayColors: false,
+                            callbacks: { label: (c) => c.parsed.y.toLocaleString('pt-BR') + ' Vidas Salvas' }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: {
+                                font: (ctx) => {
+                                    const i = ctx.index;
+                                    const isKey = i === 0 || i === 18 || i === 24;
+                                    return { family: 'Inter', size: isKey ? 14 : 11, weight: isKey ? 'bold' : 'normal' };
+                                },
+                                color: (ctx) => {
+                                    const i = ctx.index;
+                                    return (i === 0 || i === 18 || i === 24) ? '#be185d' : '#9ca3af';
+                                },
+                                maxRotation: 0,
+                                autoSkip: true,
+                                maxTicksLimit: 8
+                            }
+                        },
+                        y: { display: false } // Remove eixo Y completo para design limpo
+                    }
+                },
+                plugins: [didacticLabelsPlugin]
+            });
+        }
+
+        // --- CONTROLE DO EDITOR (MODAL) ---
+        function openEditor() {
+            const container = document.getElementById('inputsContainer');
+            container.innerHTML = ''; // Limpa anterior
+            
+            donationsData.forEach((val, idx) => {
+                const year = startYear + idx;
+                const div = document.createElement('div');
+                div.className = "flex items-center gap-2";
+                div.innerHTML = `
+                    <label class="text-xs font-bold text-gray-500 w-12">${year}</label>
+                    <input type="number" id="input-${idx}" value="${val}" 
+                           class="w-full border border-gray-300 rounded px-2 py-1 text-sm focus:border-pink-500 focus:ring-1 focus:ring-pink-500 outline-none">
+                `;
+                container.appendChild(div);
+            });
+            
+            document.getElementById('editorModal').style.display = 'flex';
+        }
+
+        function closeEditor() {
+            document.getElementById('editorModal').style.display = 'none';
+        }
+
+        function saveData() {
+            // Ler inputs
+            const newValues = [];
+            for (let i = 0; i < donationsData.length; i++) {
+                const el = document.getElementById(`input-${i}`);
+                const val = parseInt(el.value) || 0;
+                newValues.push(val);
+            }
+            donationsData = newValues;
+            
+            // Atualizar
+            renderChart();
+            updateTotalLives();
+            closeEditor();
+        }
+
+        // --- EXPORTAÇÃO ---
+        function exportToPPTX() {
+            const btn = document.getElementById('btnExport');
+            const loading = document.getElementById('loadingMsg');
+            const element = document.getElementById('capture-target');
+
+            // Preparação visual: remove bordas de edição temporariamente
+            const editables = document.querySelectorAll('[contenteditable]');
+            editables.forEach(el => el.blur()); // Remove foco
+
+            btn.classList.add('opacity-50', 'cursor-not-allowed');
+            loading.classList.remove('hidden');
+
+            html2canvas(element, {
+                scale: 2, 
+                backgroundColor: '#fdf2f8', 
+                useCORS: true,
+                allowTaint: true
+            }).then(canvas => {
+                const imgData = canvas.toDataURL('image/png');
+                let pptx = new PptxGenJS();
+                pptx.layout = 'LAYOUT_16x9';
+                let slide = pptx.addSlide();
+                slide.addImage({ data: imgData, x: 0, y: 0, w: '100%', h: '100%' });
+                pptx.writeFile({ fileName: 'Apresentacao-Impacto-Editavel.pptx' })
+                    .then(() => {
+                        btn.classList.remove('opacity-50', 'cursor-not-allowed');
+                        loading.classList.add('hidden');
+                    });
+            });
+        }
+    </script>
+</body>
+</html>
